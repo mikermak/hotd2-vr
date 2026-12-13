@@ -4,7 +4,6 @@ package com.flycast.emulator;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.content.ActivityNotFoundException;
-import android.content.ComponentName;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -162,9 +161,11 @@ public class VrSetupActivity extends Activity
         // library while one played): the emulator has one game per process, and its task would
         // only be brought back. So that process ends, and the game picked starts in a new one.
         endGameProcess();
-        // the app's launcher entry, which starts in VR
-        Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setComponent(new ComponentName(this, "com.flycast.emulator.MainActivity"));
+        // the VR activity itself, as the app library starts it. Started through its alias
+        // (com.flycast.emulator.MainActivity), Horizon OS puts the game into this panel's own
+        // window in the home, a black flat window there, and never into VR.
+        Intent intent = new Intent(this, NativeGLActivity.class);
+        intent.setAction(Intent.ACTION_MAIN);
         intent.putExtra(EXTRA_GAME, game.getAbsolutePath());
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
