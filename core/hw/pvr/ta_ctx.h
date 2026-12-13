@@ -278,6 +278,11 @@ struct rend_context
 	std::vector<N2Matrix> matrices;
 	std::vector<N2LightModel> lightModels;
 
+	// hotd2-vr: the game's focal length (DC pixels, per axis) for this frame, read once when
+	// the game started rendering it (rend_start_render; zero: not read). Both eyes and every
+	// later use of the frame take this one, not the game's memory as it is by then.
+	glm::vec2 vrFocal { 0.f, 0.f };
+
 	void Clear()
 	{
 		idx.clear();
@@ -299,6 +304,7 @@ struct rend_context
 		matrices.clear();
 		lightModels.clear();
 		clearFramebuffer = false;
+		vrFocal = glm::vec2(0.f);
 	}
 
 	void newRenderPass();

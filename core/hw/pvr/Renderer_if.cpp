@@ -12,6 +12,7 @@
 #include "hw/sh4/sh4_sched.h"
 #include "profiler/fc_profiler.h"
 #include "network/ggpo.h"
+#include "rend/vr_reproject.h"
 
 #include <mutex>
 #include <thread>
@@ -614,6 +615,17 @@ void rend_start_render()
 
 	ctx->rend.fog_clamp_min = FOG_CLAMP_MIN;
 	ctx->rend.fog_clamp_max = FOG_CLAMP_MAX;
+
+	// hotd2-vr: the game's focal length for this frame, read here, on the emulator's thread
+	// with the game's CPU stopped at its start of rendering, and kept with the frame. Read
+	// later from the render thread (once per eye), it sometimes caught the game in the middle
+	// of rebuilding its projection: one eye drawn 1.5 times too large for a frame (issue #4).
+	if (!ctx->rend.isRTT)
+	{
+		const glm::vec2 focal = vr::frameStartFocal();
+		for (TA_context *c = ctx; c != nullptr; c = c->nextContext)
+			c->rend.vrFocal = focal;
+	}
 
 	if (!ctx->rend.isRTT)
 	{

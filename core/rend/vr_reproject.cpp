@@ -75,6 +75,16 @@ static glm::vec2 readGameFocal()
 	return glm::vec2(config::VrFocal);
 }
 
+glm::vec2 frameStartFocal() {
+	return readGameFocal();
+}
+
+// The focal length a frame was rendered with: read when the game started rendering it, or
+// (render-to-texture, or a frame from before a restart) the game's memory now.
+static glm::vec2 frameFocal(const rend_context& ctx) {
+	return ctx.vrFocal.x > 0.f ? ctx.vrFocal : readGameFocal();
+}
+
 //
 // Widening the game's view, two ways.
 //
@@ -535,7 +545,7 @@ GameCamera gameCamera(const rend_context& ctx)
 	getPvrFramebufferSize(ctx, dcWidth, dcHeight);
 	GameCamera cam;
 	cam.dcSize = glm::vec2(dcWidth, dcHeight);
-	cam.tanHalf = cam.dcSize * 0.5f / readGameFocal();
+	cam.tanHalf = cam.dcSize * 0.5f / frameFocal(ctx);
 	cam.stockTan = cam.dcSize * 0.5f / stockFocal();
 	cam.overlayW = config::VrHudW;
 	return cam;
@@ -1262,7 +1272,7 @@ static void ripRequested(const rend_context& ctx, const RenderPass& pass, const 
 		return;
 	int fbWidth, fbHeight;
 	getPvrFramebufferSize(ctx, fbWidth, fbHeight);
-	const glm::vec2 focal = readGameFocal();
+	const glm::vec2 focal = frameFocal(ctx);
 	struct { char magic[4]; u32 fbWidth, fbHeight; float focalX, focalY, hudW, stockFocal; u32 lists; } head = {
 		{ 'R', 'I', 'P', '1' }, (u32)fbWidth, (u32)fbHeight, focal.x, focal.y, (float)config::VrHudW, (float)config::VrFocal, 3 };
 	fwrite(&head, sizeof(head), 1, f);
@@ -1480,7 +1490,7 @@ void dropShotMarker(rend_context& ctx, const RenderPass& pass, const RenderPass&
 		snapNear2D(ctx, ctx.global_param_pt, previousPass.pt_count, pass.pt_count, hudW, fbWidth, fbHeight);
 		snapNear2D(ctx, ctx.global_param_tr, previousPass.tr_count, pass.tr_count, hudW, fbWidth, fbHeight);
 		// (the stock framing: the plane's focal over the one the game draws with now)
-		const glm::vec2 unwiden = readGameFocal() / (float)config::VrFocal;
+		const glm::vec2 unwiden = frameFocal(ctx) / (float)config::VrFocal;
 		place2DLayers(ctx, ctx.global_param_op, std::max(previousPass.op_count, 1u), pass.op_count, hudW, fbWidth, fbHeight, unwiden);
 		place2DLayers(ctx, ctx.global_param_pt, previousPass.pt_count, pass.pt_count, hudW, fbWidth, fbHeight, unwiden);
 		place2DLayers(ctx, ctx.global_param_tr, previousPass.tr_count, pass.tr_count, hudW, fbWidth, fbHeight, unwiden);
@@ -1652,9 +1662,10 @@ const ReprojectParams& update(const rend_context& ctx)
 		return params;
 	}
 
-	// The game may run with a widened view: rebuild with its live focal length, but
-	// present with the stock one so the framing and HUD size stay as designed.
-	const glm::vec2 gameFocal = readGameFocal();
+	// The game may run with a widened view: rebuild with the focal length it rendered this
+	// frame with (the same for both eyes: see rend_context::vrFocal), but present with the
+	// stock one so the framing and HUD size stay as designed.
+	const glm::vec2 gameFocal = frameFocal(ctx);
 	const glm::vec2 stockTan = halfSize / (float)config::VrFocal;
 	params.tanHalf = halfSize / gameFocal;
 	params.overlay = glm::vec4(stockTan, (float)config::VrHudDepth, (float)config::VrHudW);
