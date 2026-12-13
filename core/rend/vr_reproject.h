@@ -107,4 +107,9 @@ bool player2PromptKnown();
 // original image exactly.
 const ReprojectParams& update(const rend_context& ctx);
 
+// The game's focal length (DC pixels, per axis) for the frame it starts rendering now: read
+// by rend_start_render on the emulator's thread and kept in rend_context::vrFocal, so both
+// eyes and everything else done with that frame use the same one (issue #4).
+glm::vec2 frameStartFocal();
+
 }
